@@ -30,8 +30,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 
-  <!-- Gowun Dodum: 렌더 블로킹 없이 비동기 로드 (본문·구절은 시스템 폰트로 즉시 표시 후 스왑) -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" media="print" onload="this.media='all'">
+  <!-- Gowun Dodum: 렌더 블로킹 없이 비동기 로드. 본문은 시스템 폰트로 먼저 표시 후 스왑하고,
+       구절 카드는 폰트가 준비될 때까지 숨겼다가 보여준다(vcFontGate) -->
+  <!-- id=gowunCss: vcFontGate가 이 스타일시트의 로드 완료를 기다린다 -->
+  <link id="gowunCss" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap"></noscript>
 
   <!-- Performance Optimization: Module Preloads & Logo Preload -->
@@ -379,6 +381,10 @@
     }
     .verse.loading .text,
     .verse.loading .ref { opacity: 0.45; }
+    /* 구절 폰트(Gowun Dodum) 준비 전엔 글자를 숨겨 시스템 폰트→웹폰트 스왑 깜빡임을 가린다 (vcFontGate) */
+    .verse .text, .verse .ref { transition: opacity .25s ease; }
+    .verse.font-wait .text,
+    .verse.font-wait .ref { opacity: 0; transition: none; }
     .verse.hidden { display: none; }
 
     /* 새소식 영역 */
@@ -1707,6 +1713,26 @@
       </div>
     </section>
     <script>
+      // 구절 글자에 쓰이는 웹폰트 조각이 모두 로드될 때까지 카드 글자를 숨겼다가 한 번에 보여준다.
+      // 한글 폰트는 조각(unicode-range)별로 따로 도착해 그대로 두면 글자 폭·줄바꿈이 여러 번 바뀐다.
+      // 느린 망에서 구절이 안 뜨는 일이 없도록 1.5초가 지나면 폰트가 없어도 그냥 보여준다.
+      window.vcFontGate = function (card, chars) {
+        card.classList.add('font-wait');
+        var done = false;
+        function reveal() { if (done) return; done = true; card.classList.remove('font-wait'); }
+        setTimeout(reveal, 1500);
+        var link = document.getElementById('gowunCss');
+        new Promise(function (res) {
+          if (!link || link.sheet) return res();
+          link.addEventListener('load', res);
+          link.addEventListener('error', res);
+        }).then(function () {
+          if (link && link.media !== 'all') link.media = 'all';
+          return document.fonts && document.fonts.load
+            ? document.fonts.load("700 28px 'Gowun Dodum'", chars)
+            : null;
+        }).then(reveal, reveal);
+      };
       (function() {
         try {
           var cached = JSON.parse(localStorage.getItem('verseCache') || 'null');
@@ -1715,6 +1741,7 @@
             var elText = document.getElementById('verseText');
             var elRef  = document.getElementById('verseRef');
             if (card && elText && elRef) {
+              window.vcFontGate(card, cached.text + (cached.reference || ''));
               elText.innerHTML = cached.text.replace(/\n/g, '<br>');
               elRef.textContent = cached.reference || '';
               card.classList.remove('hidden');
@@ -2746,15 +2773,12 @@
     function displayVerse(text, reference) {
       // HTML 개행 처리를 위해 \n을 <br>로 치환
       const htmlText = text.replace(/\n/g, '<br>');
+      // Gowun Dodum은 굵기 400만 있는 단일 폰트라 글자마다 서브셋 로드 타이밍이 어긋나면
+      // 일부만 폴백(진짜 볼드)로 굵게 떠 보이고 줄바꿈도 여러 번 바뀐다. 본문/출처에 쓰인
+      // 글자의 서브셋이 모두 로드될 때까지 숨겼다가(vcFontGate) 한꺼번에 보여준다.
+      window.vcFontGate(card, (text || '') + (reference || ''));
       elText.innerHTML = htmlText;
       elRef.textContent = reference || '';
-      // Gowun Dodum은 굵기 400만 있는 단일 폰트라 글자마다 서브셋 로드 타이밍이 어긋나면
-      // 일부만 폴백(진짜 볼드)로 굵게 떠 보인다. 본문/출처에 쓰인 글자의 서브셋을
-      // 미리 로드해 swap으로 한꺼번에 같은 폰트로 통일시킨다.
-      if (document.fonts && document.fonts.load) {
-        const chars = (text || '') + (reference || '');
-        document.fonts.load(`700 28px 'Gowun Dodum'`, chars).catch(() => {});
-      }
     }
 
     // 활성 구절을 고유하게 식별하는 키 (id 우선, 없으면 시작일+본문 조합)
