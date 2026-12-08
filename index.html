@@ -550,7 +550,12 @@
     /* 주보 보기 (전체 화면, 위아래로 스크롤, 큰 확대/닫기 버튼) */
     .bv-overlay {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      /* inset:0 은 모바일 브라우저 하단 도구모음 뒤까지 깔려 아래 버튼이 가려짐 → 실제 보이는 높이(dvh)로 맞춤 */
+      height: 100vh;
+      height: 100dvh;
       z-index: 1000;
       background: #1b2236;
       display: none;
@@ -594,7 +599,8 @@
     .bv-bottom {
       display: flex;
       gap: 8px;
-      padding: 10px 10px calc(env(safe-area-inset-bottom) + 12px);
+      flex-shrink: 0;
+      padding: 10px 10px calc(env(safe-area-inset-bottom) + 18px);
       background: #11172a;
     }
     .bv-btn {
