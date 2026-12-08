@@ -470,6 +470,193 @@
     }
     .news-item img.loaded { object-fit: fill; }
 
+    /* 이번 주 주보 (어르신 사용자 기준: 큰 글씨·큰 버튼, 옆으로 넘기기 없이 "보기 → 위아래로 읽기 → 닫기") */
+    .bulletin { margin-bottom: 14px; }
+    .bulletin.hidden { display: none; }
+    .bulletin .label-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .bulletin .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy);
+      word-break: keep-all;
+    }
+    .bulletin .label::before {
+      content: "";
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--brand);
+    }
+    .bulletin-date { font-size: 16px; font-weight: 700; color: #4b5563; }
+    /* 표지 미리보기: 1면을 거의 다 보여주고 맨 아래만 흐리게 → 눌러서 전체 보기 */
+    .bulletin-cover {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 900 / 1080; /* 주보 1면(900×1200)의 위 90%: 담임목사 줄 아래 여백만 잘림 */
+      padding: 0;
+      border: 1.5px solid var(--line);
+      border-radius: 16px 16px 0 0;
+      border-bottom: 0;
+      overflow: hidden;
+      background: #fff;
+      cursor: pointer;
+    }
+    .bulletin-cover img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+    .bulletin-cover::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 36px;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
+    }
+    .bulletin-open {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 62px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 0 0 16px 16px;
+      background: var(--brand);
+      color: #fff;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(33, 66, 141, 0.22);
+      transition: transform .08s ease, background .15s ease;
+    }
+    .bulletin-open:active { transform: scale(.99); background: var(--navy); }
+    .bulletin-open svg { width: 24px; height: 24px; flex: 0 0 auto; }
+    .bulletin-open .sub { font-size: 16px; font-weight: 700; opacity: .85; }
+
+    /* 주보 보기 (전체 화면, 위아래로 스크롤, 큰 확대/닫기 버튼) */
+    .bv-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #1b2236;
+      display: none;
+      flex-direction: column;
+    }
+    .bv-overlay.show { display: flex; }
+    .bv-top {
+      padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+      color: #fff;
+      text-align: center;
+    }
+    .bv-title { font-size: 19px; font-weight: 800; }
+    .bv-help { margin-top: 4px; font-size: 15px; color: rgba(255, 255, 255, 0.78); word-break: keep-all; }
+    .bv-scroll {
+      flex: 1;
+      overflow: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y; /* 두 손가락 확대는 직접 처리(화면 전체가 아닌 주보만 커지게) */
+      padding: 4px 10px 16px;
+    }
+    .bv-pages { margin: 0 auto; }
+    .bv-page { margin-bottom: 18px; }
+    .bv-page-no {
+      display: block;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 6px;
+    }
+    .bv-page img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #fff;
+      border-radius: 4px;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .bv-bottom {
+      display: flex;
+      gap: 8px;
+      padding: 10px 10px calc(env(safe-area-inset-bottom) + 12px);
+      background: #11172a;
+    }
+    .bv-btn {
+      flex: 1;
+      min-height: 60px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 14px;
+      background: transparent;
+      color: #fff;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .bv-btn:disabled { opacity: .35; cursor: default; }
+    .bv-btn:active:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+    .bv-btn.close { background: #fff; color: var(--navy); border-color: #fff; }
+    #bulletinViewer { z-index: 1001; } /* 지난 주보 목록 위에 열림 */
+    /* 월~목: 이번 주 주보 없음 → 제목 + "지난 주보" 버튼 줄만 */
+    .bulletin.compact .bulletin-cover,
+    .bulletin.compact .bulletin-open,
+    .bulletin.compact .bulletin-date { display: none; }
+    .bulletin-note { display: none; font-size: 14px; font-weight: 600; color: #6b7280; word-break: keep-all; }
+    .bulletin.compact .bulletin-note { display: inline; }
+    .bulletin.compact .label-row { margin-bottom: 0; }
+
+    /* "지난 주보" 버튼 (지난 암송구절 버튼과 같은 모양, 어르신용으로 조금 크게) */
+    .bulletin .label-row { align-items: center; }
+    .bulletin .past-toggle { margin-left: auto; font-size: 15px; padding: 9px 14px 9px 16px; }
+    .bulletin .past-toggle.hidden { display: none; }
+
+    /* 지난 주보 목록: 월별 묶음 + 큰 글씨 줄 */
+    .bl-scroll { padding: 4px 14px 16px; touch-action: auto; }
+    .bl-month {
+      margin: 16px 4px 8px;
+      font-size: 16px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.7);
+    }
+    .bl-month:first-child { margin-top: 4px; }
+    .bl-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 64px;
+      margin-bottom: 8px;
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 14px;
+      background: #fff;
+      color: var(--navy);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .bl-row:active { background: var(--brand-dim); }
+    .bl-row .d { font-size: 20px; font-weight: 800; }
+    .bl-row .n { font-size: 16px; font-weight: 700; color: var(--text-2); }
+    .bl-row svg { margin-left: auto; width: 22px; height: 22px; color: var(--brand); flex: 0 0 auto; }
+    .bl-msg { color: #fff; text-align: center; font-size: 17px; padding: 40px 10px; word-break: keep-all; }
+
     /* 지난 암송 구절 모달 스타일 (라이트 테마) */
     .modal-content.past-modal-content {
       background: var(--surface);
@@ -1663,6 +1850,294 @@
       })();
     </script>
 
+    <!-- 0-0. 이번 주 주보 (드라이브에서 자동 동기화된 이미지). 어르신 사용자 기준: 보기 버튼 → 위아래로 읽기 → 닫기 -->
+    <section class="bulletin hidden" id="bulletinCard" aria-label="이번 주 주보">
+      <div class="label-row">
+        <span class="label">이번 주 주보</span>
+        <span class="bulletin-date" id="bulletinDate"></span>
+        <span class="bulletin-note">토요일에 새 주보가 올라와요</span>
+        <button class="past-toggle hidden" id="bulletinPastBtn" type="button">
+          <span>지난 주보</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+      <button class="bulletin-cover" id="bulletinCover" type="button" aria-label="이번 주 주보 크게 보기"></button>
+      <button class="bulletin-open" id="bulletinOpen" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>
+        <span>이번 주 주보 보기</span>
+        <span class="sub" id="bulletinPages"></span>
+      </button>
+    </section>
+    <div class="bv-overlay bl-overlay" id="bulletinList" role="dialog" aria-modal="true" aria-labelledby="blTitle">
+      <div class="bv-top">
+        <div class="bv-title" id="blTitle">지난 주보</div>
+        <div class="bv-help">보고 싶은 날짜를 눌러 주세요</div>
+      </div>
+      <div class="bv-scroll bl-scroll" id="blScroll"></div>
+      <div class="bv-bottom">
+        <button class="bv-btn close" id="blClose" type="button">닫기</button>
+      </div>
+    </div>
+    <div class="bv-overlay" id="bulletinViewer" role="dialog" aria-modal="true" aria-labelledby="bvTitle">
+      <div class="bv-top">
+        <div class="bv-title" id="bvTitle">주보</div>
+        <div class="bv-help">손가락으로 위아래로 내려 보세요 · 글씨가 작으면 <b>＋ 크게</b></div>
+      </div>
+      <div class="bv-scroll" id="bvScroll"><div class="bv-pages" id="bvPages"></div></div>
+      <div class="bv-bottom">
+        <button class="bv-btn" id="bvSmaller" type="button">－ 작게</button>
+        <button class="bv-btn" id="bvBigger" type="button">＋ 크게</button>
+        <button class="bv-btn close" id="bvClose" type="button">닫기</button>
+      </div>
+    </div>
+    <script>
+      // 주보. 데이터: site/memoryVerse.bulletin = { date, title, images:[{url,width,height,name}] }
+      // (functions/bulletin.js가 드라이브에서 동기화). Firestore 응답 전에 localStorage 캐시로 먼저 그려
+      // 아래 구절 카드가 뒤늦게 밀려 내려가지 않게 한다.
+      (function () {
+        var ZOOMS = [100, 150, 200, 300]; // ＋/－ 버튼 단계 (화면 폭 대비 %)
+        var MIN_Z = 100, MAX_Z = 300;
+        var card = document.getElementById('bulletinCard');
+        var cover = document.getElementById('bulletinCover');
+        var dateEl = document.getElementById('bulletinDate');
+        var pagesEl = document.getElementById('bulletinPages');
+        var viewer = document.getElementById('bulletinViewer');
+        var scroller = document.getElementById('bvScroll');
+        var pagesBox = document.getElementById('bvPages');
+        var titleEl = document.getElementById('bvTitle');
+        var smallerBtn = document.getElementById('bvSmaller');
+        var biggerBtn = document.getElementById('bvBigger');
+        var closeBtn = document.getElementById('bvClose');
+        var current = null;
+        var lastKey = null;
+        var zoom = 100;
+        // 푸시 알림(/?bulletin=1)으로 들어왔는지. 주소는 바로 지워 새로고침 때 다시 열리지 않게 한다.
+        var wantOpen = /[?&]bulletin=1/.test(location.search);
+        if (wantOpen) {
+          try { // bulletin 파라미터만 지우고 다른 파라미터(utm 등)와 #해시는 그대로 둔다
+            var u = new URL(location.href);
+            u.searchParams.delete('bulletin');
+            history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+          } catch (e) {}
+        }
+        var pushOpenedDate = null; // 알림으로 연 주보 날짜 — 서버의 최신 주보가 다르면 바꿔 보여줌
+
+        function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+        function isShowing(date) {
+          var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '');
+          if (!m) return false;
+          var today = ymd(new Date());
+          return ymd(new Date(+m[1], m[2] - 1, m[3] - 2)) <= today && today <= date;
+        }
+        function fmtDate(s) {
+          var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+          return m ? (+m[2]) + '월 ' + (+m[3]) + '일' : '';
+        }
+
+        // fromServer: Firestore 스냅샷이면 true, 기기에 저장해 둔 캐시(bulletinCache)로 먼저 그릴 땐 false
+        function render(b, fromServer) {
+          var list = (b && Array.isArray(b.images)) ? b.images.filter(function (x) { return x && x.url; }) : [];
+          if (!list.length) {
+            if (fromServer) wantOpen = false;
+            lastKey = null; current = null;
+            card.classList.add('hidden');
+            cover.innerHTML = '';
+            return;
+          }
+          // 주보 날짜(일요일) 기준 금·토·일에만 크게 표시. 그 외 요일엔 "지난 주보" 버튼 줄만 남김
+          // (functions/bulletin.js isShowing과 동일 규칙, 기기 현지 날짜 기준)
+          var showing = isShowing(b.date);
+          current = showing ? { date: b.date, images: list } : null;
+          card.classList.toggle('compact', !showing);
+          card.querySelector('.label').textContent = showing ? '이번 주 주보' : '주보';
+          pastBtn.classList.toggle('hidden', showing ? !(b.historyCount > 1) : false);
+          dateEl.textContent = fmtDate(b.date);
+          pagesEl.textContent = '(' + list.length + '장)';
+          card.classList.remove('hidden');
+          // 푸시 알림으로 들어오면 주보 보기 화면을 바로 연다 (알림을 월요일에 눌러도 최신 주보를 연다).
+          // 캐시는 지난주 것일 수 있으므로 캐시로는 이번 주(표시 기간) 주보일 때만 열고, 나머지는 서버 응답을 기다린다.
+          // 캐시로 먼저 열었는데 서버의 최신 주보가 다르면 그것으로 바꿔 보여준다.
+          if ((wantOpen && (fromServer || showing)) || (fromServer && pushOpenedDate && pushOpenedDate !== b.date
+              && layers[layers.length - 1] === viewer)) {
+            if (fromServer) wantOpen = false;
+            if (pushOpenedDate !== b.date) {
+              pushOpenedDate = b.date;
+              var latestB = { date: b.date, images: list };
+              setTimeout(function () { openViewer(latestB); }, 0);
+            }
+          }
+          if (fromServer && !wantOpen && layers[layers.length - 1] !== viewer) pushOpenedDate = null;
+          // 주소(다운로드 토큰 포함)가 같으면 다시 그리지 않음. 토큰이 바뀌면 이전 주소는 막히므로 다시 그린다
+          var key = (b.date || '') + '|' + list.map(function (x) { return x.url; }).join(',');
+          if (key === lastKey) return;
+          lastKey = key;
+          cover.innerHTML = '';
+          var img = document.createElement('img');
+          img.alt = '';
+          img.decoding = 'async';
+          img.src = list[0].url;
+          cover.appendChild(img);
+        }
+
+        // ── 확대: 기준점(화면상의 한 점)이 그대로 보이도록 스크롤 위치를 함께 보정 ──
+        function setZoom(z, ax, ay) {
+          z = Math.max(MIN_Z, Math.min(MAX_Z, z));
+          if (ax == null) { ax = scroller.clientWidth / 2; ay = scroller.clientHeight / 2; }
+          var s = z / zoom;
+          var cx = scroller.scrollLeft + ax, cy = scroller.scrollTop + ay;
+          zoom = z;
+          pagesBox.style.width = z + '%';
+          scroller.scrollLeft = cx * s - ax;
+          scroller.scrollTop = cy * s - ay;
+          smallerBtn.disabled = zoom <= MIN_Z + 1;
+          biggerBtn.disabled = zoom >= MAX_Z - 1;
+        }
+        function stepZoom(dir) {
+          var next = dir > 0
+            ? ZOOMS.filter(function (z) { return z > zoom + 1; })[0]
+            : ZOOMS.filter(function (z) { return z < zoom - 1; }).pop();
+          setZoom(next != null ? next : (dir > 0 ? MAX_Z : MIN_Z));
+        }
+        smallerBtn.addEventListener('click', function () { stepZoom(-1); });
+        biggerBtn.addEventListener('click', function () { stepZoom(1); });
+
+        // 두 손가락 벌리기/오므리기 → 주보만 확대 (화면 전체 확대 대신)
+        var pinch = null;
+        function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+        scroller.addEventListener('touchstart', function (e) {
+          if (e.touches.length === 2) {
+            var r = scroller.getBoundingClientRect();
+            pinch = { d: dist(e.touches) || 1, z: zoom,
+              ax: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left,
+              ay: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top };
+          }
+        }, { passive: true });
+        scroller.addEventListener('touchmove', function (e) {
+          if (!pinch || e.touches.length !== 2) return;
+          e.preventDefault();
+          setZoom(pinch.z * dist(e.touches) / pinch.d, pinch.ax, pinch.ay);
+        }, { passive: false });
+        scroller.addEventListener('touchend', function (e) { if (e.touches.length < 2) pinch = null; });
+
+        // ── 전체 화면 레이어(지난 주보 목록 → 주보 보기) 열고 닫기. 뒤로가기는 맨 위 레이어부터 닫음 ──
+        var layers = [];
+        var prevOverflow = '';
+        function openLayer(el) {
+          el.classList.add('show');
+          if (!layers.length) prevOverflow = document.body.style.overflow; // 다른 모달이 잠가 둔 스크롤 상태를 기억
+          document.body.style.overflow = 'hidden';
+          layers.push(el);
+          try { history.pushState({ vcLayer: layers.length }, ''); el._pushed = true; } catch (e) { el._pushed = false; }
+        }
+        function hideTop() {
+          var el = layers.pop();
+          if (!el) return;
+          el.classList.remove('show');
+          if (el === viewer) pagesBox.innerHTML = '';
+          if (!layers.length) document.body.style.overflow = prevOverflow;
+        }
+        function requestClose() {
+          var el = layers[layers.length - 1];
+          if (!el) return;
+          if (el._pushed) history.back(); // popstate → hideTop
+          else hideTop();
+        }
+        // 뒤로가기로 돌아간 기록의 레이어 수(vcLayer)보다 위에 있는 레이어만 닫는다.
+        // (다른 기록 변경·#해시 이동으로 생긴 popstate에는 반응하지 않음)
+        window.addEventListener('popstate', function (e) {
+          var keep = (e.state && e.state.vcLayer) || 0;
+          while (layers.length > keep) hideTop();
+        });
+
+        function openViewer(b) {
+          b = b || current;
+          if (!b || !b.images || !b.images.length) return;
+          var list = b.images.filter(function (x) { return x && x.url; });
+          titleEl.textContent = (fmtDate(b.date) ? fmtDate(b.date) + ' ' : '') + '주보 (' + list.length + '장)';
+          pagesBox.innerHTML = '';
+          list.forEach(function (it, i) {
+            var page = document.createElement('div');
+            page.className = 'bv-page';
+            var no = document.createElement('span');
+            no.className = 'bv-page-no';
+            no.textContent = (i + 1) + ' / ' + list.length;
+            var img = document.createElement('img');
+            img.alt = '주보 ' + (i + 1) + '면';
+            img.decoding = 'async';
+            if (it.width && it.height) img.style.aspectRatio = it.width + ' / ' + it.height;
+            img.src = it.url;
+            page.appendChild(no);
+            page.appendChild(img);
+            pagesBox.appendChild(page);
+          });
+          zoom = 100;
+          pagesBox.style.width = '100%';
+          smallerBtn.disabled = true;
+          biggerBtn.disabled = false;
+          if (layers[layers.length - 1] !== viewer) openLayer(viewer); // 이미 열려 있으면 내용만 교체
+          scroller.scrollTop = 0;
+          scroller.scrollLeft = 0;
+          closeBtn.focus();
+        }
+        cover.addEventListener('click', function () { openViewer(); });
+        document.getElementById('bulletinOpen').addEventListener('click', function () { openViewer(); });
+        closeBtn.addEventListener('click', requestClose);
+        document.addEventListener('keydown', function (e) {
+          if (!layers.length) return;
+          if (e.key === 'Escape') requestClose();
+          else if (layers[layers.length - 1] === viewer && (e.key === '+' || e.key === '=')) stepZoom(1);
+          else if (layers[layers.length - 1] === viewer && e.key === '-') stepZoom(-1);
+        });
+
+        // ── 지난 주보 목록 (site/bulletins, 버튼을 눌렀을 때만 불러옴 — window.vcLoadBulletins는 Firestore 모듈이 제공) ──
+        var listOverlay = document.getElementById('bulletinList');
+        var listBox = document.getElementById('blScroll');
+        var pastBtn = document.getElementById('bulletinPastBtn');
+        var chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
+        function listMsg(text) { listBox.innerHTML = ''; var p = document.createElement('p'); p.className = 'bl-msg'; p.textContent = text; listBox.appendChild(p); }
+        function renderList(items) {
+          var past = items.filter(function (b) { return b && b.date && b.images && b.images.length && (!current || b.date !== current.date); });
+          if (!past.length) { listMsg('아직 지난 주보가 없어요.'); return; }
+          listBox.innerHTML = '';
+          var lastMonth = '';
+          past.forEach(function (b) {
+            var m = /^(\d{4})-(\d{2})/.exec(b.date);
+            var month = m ? m[1] + '년 ' + (+m[2]) + '월' : '';
+            if (month !== lastMonth) {
+              lastMonth = month;
+              var h = document.createElement('div');
+              h.className = 'bl-month';
+              h.textContent = month;
+              listBox.appendChild(h);
+            }
+            var row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'bl-row';
+            row.innerHTML = '<span class="d"></span><span class="n"></span>' + chevron;
+            row.querySelector('.d').textContent = fmtDate(b.date) + ' 주보';
+            row.querySelector('.n').textContent = b.images.length + '장';
+            row.addEventListener('click', function () { openViewer(b); });
+            listBox.appendChild(row);
+          });
+        }
+        pastBtn.addEventListener('click', function () {
+          listMsg('불러오는 중이에요…');
+          openLayer(listOverlay);
+          listBox.scrollTop = 0;
+          var load = window.vcLoadBulletins;
+          if (!load) { listMsg('잠시 후 다시 눌러 주세요.'); return; }
+          load().then(renderList, function () { listMsg('불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); });
+        });
+        document.getElementById('blClose').addEventListener('click', requestClose);
+
+        window.vcRenderBulletin = function (b) {
+          try { localStorage.setItem('bulletinCache', JSON.stringify(b || null)); } catch (e) {}
+          render(b, true);
+        };
+        try { render(JSON.parse(localStorage.getItem('bulletinCache') || 'null'), false); } catch (e) {}
+      })();
+    </script>
+
     <!-- 0. 이번 주 암송 구절 -->
     <section class="verse hidden" id="verseCard" aria-live="polite">
       <div class="label-row">
@@ -2605,7 +3080,7 @@
   <!-- 암송 구절: Firestore 실시간 구독 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import { getFirestore, doc, onSnapshot, setDoc, increment }
+    import { getFirestore, doc, getDoc, onSnapshot, setDoc, increment }
       from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
     import { firebaseConfig, VERSE_DOC_PATH } from "./firebase-config.js?v=2";
 
@@ -3735,6 +4210,11 @@
         })
         .catch((e) => console.warn('[analytics] load failed', e));
       db = getFirestore(app);
+      // 지난 주보 목록: "지난 주보" 버튼을 눌렀을 때만 읽는다 (functions/bulletin.js가 site/bulletins.items에 최신순 기록)
+      window.vcLoadBulletins = async () => {
+        const s = await getDoc(doc(db, VERSE_DOC_PATH.collection, 'bulletins'));
+        return (s.exists() && Array.isArray(s.data().items)) ? s.data().items : [];
+      };
       const ref = doc(db, VERSE_DOC_PATH.collection, VERSE_DOC_PATH.id);
 
       onSnapshot(ref, (snap) => {
@@ -3742,6 +4222,7 @@
           renderActive(null);
           renderPast([]);
           renderNews([]);
+          if (window.vcRenderBulletin) window.vcRenderBulletin(null);
           return;
         }
         const d = snap.data() || {};
@@ -3749,6 +4230,7 @@
         renderActive(active, audioUrlsFromDoc(d));
         renderPast(past);
         renderNews(classifyNews(d));
+        if (window.vcRenderBulletin) window.vcRenderBulletin(d.bulletin || null);
 
         // 카드 배경 동적 설정 로드 및 적용
         const bgs = Array.isArray(d.backgrounds) ? d.backgrounds : DEFAULT_BACKGROUNDS;

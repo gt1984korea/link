@@ -77,7 +77,8 @@ self.addEventListener('push', (event) => {
       body: body,
       icon: '/icon-192.png?v=4',
       badge: '/icon-192.png?v=4',
-      tag: 'memory-verse',   // 같은 태그는 알림을 덮어써 중복 방지
+      // 같은 태그는 알림을 덮어써 중복 방지. 주보 알림은 'bulletin' 태그라 구절 알림과 서로 덮어쓰지 않음
+      tag: d.tag || 'memory-verse',
       renotify: true,
       data: { url: url }
     })
@@ -95,6 +96,24 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const target = new URL(url, self.location.origin);
+      // 특정 화면을 여는 알림(예: 주보 /?bulletin=1)은 같은 화면(경로)에 열린 창만 그 주소로 이동시킨다.
+      // 관리자(/admin)·중보기도 창 등은 입력 중일 수 있으므로 건드리지 않고 새 창을 연다.
+      // navigate()는 이 서비스워커가 제어하는 창에서만 성공한다(설치 직후·강력 새로고침한 창은 실패) →
+      // 이동에 실패하면 새 창으로 연다.
+      if (url !== '/') {
+        const same = list.find((c) => 'navigate' in c && new URL(c.url).pathname === target.pathname);
+        const open = () => (self.clients.openWindow ? self.clients.openWindow(target.href) : undefined);
+        // focus()는 알림 탭 직후(사용자 동작이 유효할 때) 먼저 해야 한다 — 페이지 로드가 끝난 뒤에는 거부됨
+        if (same) {
+          return same.focus()
+            .catch(() => same)
+            .then((c) => (c || same).navigate(target.href))
+            .then((c) => c || open())
+            .catch(open);
+        }
+        return open();
+      }
       for (const client of list) {
         if ('focus' in client) return client.focus();
       }
