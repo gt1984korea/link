@@ -3,6 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script>
+    /* 안드로이드 홈 화면 앱(PWA)은 화면이 상태바·내비게이션 바 아래까지 깔리는데, 일부 기기는
+       safe-area 값을 0으로 알려 위·아래가 가려진다. 그때만 --sat/--sab 에 기본 여백을 넣는다. */
+    (function () {
+      var root = document.documentElement;
+      function update() {
+        var p = document.createElement('div');
+        p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+        root.appendChild(p);
+        var cs = getComputedStyle(p);
+        var t = parseFloat(cs.paddingTop) || 0, b = parseFloat(cs.paddingBottom) || 0;
+        p.remove();
+        var app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+        var underBars = window.innerHeight >= screen.height - 2; // 시스템 바 아래까지 그려지는 중
+        if (app && /Android/i.test(navigator.userAgent) && underBars) {
+          if (!t) t = 28;
+          if (!b) b = 48;
+        }
+        root.style.setProperty('--sat', t + 'px');
+        root.style.setProperty('--sab', b + 'px');
+      }
+      update();
+      addEventListener('resize', update);
+      addEventListener('orientationchange', update);
+    })();
+  </script>
   <title>중보기도 — 뉴질랜드 빅토리처치</title>
 
   <meta name="theme-color" content="#ffffff">
@@ -41,15 +67,15 @@
       max-width: 480px;
       margin: 0 auto;
       padding:
-        calc(env(safe-area-inset-top) + 16px)
+        calc(var(--sat, env(safe-area-inset-top)) + 16px)
         20px
-        calc(env(safe-area-inset-bottom) + 40px);
+        calc(var(--sab, env(safe-area-inset-bottom)) + 40px);
     }
 
     /* Header */
     .header { text-align: center; padding-bottom: 14px; position: relative; }
     .back {
-      position: absolute; left: 0; top: calc(env(safe-area-inset-top) - 2px);
+      position: absolute; left: 0; top: calc(var(--sat, env(safe-area-inset-top)) - 2px);
       display: inline-flex; align-items: center; gap: 4px;
       font-size: 17px; font-weight: 800; color: var(--brand);
       text-decoration: none; padding: 10px 14px 10px 4px;
